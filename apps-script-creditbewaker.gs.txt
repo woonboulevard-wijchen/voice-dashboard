@@ -1,0 +1,157 @@
+/**
+ * Creditbewaker - houdt het TEMPO van Make, ElevenLabs en Twilio in de gaten.
+ * Tweede bestand in het Apps Script-project "Voice Monitor - orderlijst" (ai@-account).
+ * Gebruikt de functies en sleutels uit Code.gs (prop_, push_, eenmalig_, TZ).
+ * Kost geen extra Make-credits: het hergebruikt de gegevens die verbruikControle al ophaalt.
+ *
+ * Pushmeldingen (ntfy) als:
+ *  - het verbruik van de laatste 3 dagen doorgetrokken vóór het einde van de periode op is
+ *    (Make en ElevenLabs), of het Twilio-saldo binnen TW_DAGEN_WAARSCHUWING dagen op is;
+ *  - het verbruik van het laatste etmaal meer dan PIEK_FACTOR keer zo hoog is als normaal;
+ *  - elke maandag om 9:00 een kort weekoverzicht (zodat je weet dat de bewaker draait).
+ * Het dashboard leest het tempo via ?tempo=1.
+ */
+
+var PIEK_FACTOR = 2;
+var PIEK_MIN = { make: 150, el: 3000, tw: 2 };   // pas een piek als het verschil ook echt iets is
+var TW_DAGEN_WAARSCHUWING = 10;
+var HIST_DAGEN = 8;
+
+// ---------- opslag van metingen ----------
+function hist_() { try { return JSON.parse(prop_('credit-hist')) || {}; } catch (e) { return {}; } }
+function bewaarHist_(h) { PropertiesService.getScriptProperties().setProperty('credit-hist', JSON.stringify(h)); }
+
+/** Meting toevoegen: v = teller die oploopt bij verbruik (Twilio: -saldo). Max 1 per uur. */
+function meting_(naam, v, extra) {
+  var h = hist_(), nu = Date.now(), lijst = h[naam] || [];
+  var laatste = lijst[lijst.length - 1];
+  if (laatste && nu - laatste[0] < 50 * 60 * 1000) lijst[lijst.length - 1] = [nu, v];
+  else lijst.push([nu, v]);
+  h[naam] = lijst.filter(function (x) { return nu - x[0] < HIST_DAGEN * 864e5; });
+  if (extra) h[naam + '-info'] = extra;
+  bewaarHist_(h);
+  return h[naam];
+}
+
+/** Verbruik per dag in een venster (dagen terug). Daling (reset of opwaardering) telt niet. */
+function perDag_(lijst, vanDag, totDag) {
+  var nu = Date.now(), som = 0, eerste = null, laatste = null;
+  for (var i = 1; i < lijst.length; i++) {
+    var a = lijst[i - 1], b = lijst[i];
+    if (b[0] < nu - vanDag * 864e5 || b[0] > nu - totDag * 864e5) continue;
+    if (eerste === null) eerste = a[0];
+    laatste = b[0];
+    som += Math.max(0, b[1] - a[1]);
+  }
+  if (eerste === null || laatste - eerste < 0.5 * 864e5) return null;   // te weinig gegevens
+  return som / ((laatste - eerste) / 864e5);
+}
+
+function datum_(ms) { return Utilities.formatDate(new Date(ms), TZ, 'd MMM'); }
+function getal_(x) { return Math.round(x).toLocaleString('nl-NL'); }
+
+// ---------- per dienst (aangeroepen vanuit Code.gs) ----------
+
+/** d = antwoord van /v1/user/subscription */
+function creditEleven_(d) {
+  var lijst = meting_('el', d.character_count, { limiet: d.character_limit, reset: (d.next_character_count_reset_unix || 0) * 1000 });
+  var tempo = perDag_(lijst, 3, 0);
+  if (tempo === null) return;
+  var over = d.character_limit - d.character_count, reset = (d.next_character_count_reset_unix || 0) * 1000;
+  if (reset && tempo > 0 && Date.now() + over / tempo * 864e5 < reset) {
+    eenmalig_('op-el', reset, 'ElevenLabs-credits raken op rond ' + datum_(Date.now() + over / tempo * 864e5),
+      'Tempo laatste 3 dagen: ~' + getal_(tempo) + ' credits per dag. Nog ' + getal_(over) + ' over, reset pas op ' + datum_(reset) + '.');
+  }
+  piek_('el', lijst, 'ElevenLabs', ' credits');
+}
+
+/** saldo = Twilio-saldo uit de Make-webhook */
+function creditTwilio_(saldo) {
+  var lijst = meting_('tw', -saldo, { saldo: saldo });
+  var tempo = perDag_(lijst, 3, 0);
+  if (tempo === null || tempo <= 0) return;
+  var dagen = saldo / tempo;
+  if (dagen < TW_DAGEN_WAARSCHUWING) {
+    eenmalig_('op-tw', Utilities.formatDate(new Date(), TZ, 'YYYY-ww'), 'Twilio-saldo op rond ' + datum_(Date.now() + dagen * 864e5),
+      'Saldo ' + saldo.toFixed(2) + ', tempo ~' + tempo.toFixed(2) + ' per dag: nog ongeveer ' + Math.floor(dagen) + ' dagen. Tijd om op te waarderen.');
+  }
+  piek_('tw', lijst, 'Twilio', '', 2);
+}
+
+/** d = antwoord van de Make-webhook {days, cc}. Make geeft verbruik per dag, dat is preciezer. */
+function creditMake_(d) {
+  var per = {}, dagen = String(d.days || '').split(','), cc = String(d.cc || '').split(',');
+  dagen.forEach(function (dag, i) { if (dag) per[dag.slice(0, 10)] = (per[dag.slice(0, 10)] || 0) + (parseFloat(cc[i]) || 0) / 100; });
+  var vandaag = new Date().toISOString().slice(0, 10);
+  var vol = Object.keys(per).filter(function (k) { return k < vandaag; }).sort();
+  if (vol.length < 2) return;
+  var laatste3 = vol.slice(-3), tempo = laatste3.reduce(function (a, k) { return a + per[k]; }, 0) / laatste3.length;
+  var totaal = parseFloat(prop_('make-total')), begin = prop_('make-begin'), eind = prop_('make-end');
+  var gebruikt = 0;
+  Object.keys(per).forEach(function (k) { if (begin && k >= begin) gebruikt += per[k]; });
+  var info = { tempo: tempo, gisteren: per[vol[vol.length - 1]], gebruikt: gebruikt, totaal: totaal, eind: eind, t: Date.now() };
+  var h = hist_(); h['make-info'] = info; bewaarHist_(h);
+
+  if (totaal && eind && tempo > 0) {
+    var eindMs = new Date(eind + 'T23:59:59').getTime(), opMs = Date.now() + (totaal - gebruikt) / tempo * 864e5;
+    if (opMs < eindMs) eenmalig_('op-make', begin + '|' + eind, 'Make-credits raken op rond ' + datum_(opMs),
+      'Tempo laatste 3 dagen: ~' + getal_(tempo) + ' credits per dag. Nog ' + getal_(totaal - gebruikt) + ' van ' + getal_(totaal) + ' over, periode loopt tot ' + datum_(eindMs) + '.');
+  }
+  // piek: gisteren t.o.v. de 7 dagen daarvoor
+  var gist = vol[vol.length - 1], ervoor = vol.slice(-8, -1);
+  if (ervoor.length >= 3) {
+    var gem = ervoor.reduce(function (a, k) { return a + per[k]; }, 0) / ervoor.length;
+    if (per[gist] > gem * PIEK_FACTOR && per[gist] - gem > PIEK_MIN.make)
+      eenmalig_('piek-make', gist, 'Make: veel meer credits dan normaal',
+        'Op ' + datum_(new Date(gist + 'T12:00:00').getTime()) + ' ' + getal_(per[gist]) + ' credits, normaal ~' + getal_(gem) + ' per dag. Kijk in Make welk scenario zoveel gebruikt.');
+  }
+}
+
+/** Laatste 24 uur vs gemiddelde per dag van de dagen daarvoor. */
+function piek_(naam, lijst, label, eenheid, decimalen) {
+  var nu = perDag_(lijst, 1, 0), normaal = perDag_(lijst, HIST_DAGEN, 1);
+  if (nu === null || normaal === null) return;
+  var oudste = lijst[0][0];
+  if (Date.now() - oudste < 4 * 864e5) return;   // eerst een paar dagen meten
+  var f = function (x) { return decimalen ? x.toFixed(decimalen) : getal_(x); };
+  if (nu > normaal * PIEK_FACTOR && nu - normaal > PIEK_MIN[naam])
+    eenmalig_('piek-' + naam, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), label + ': veel meer verbruik dan normaal',
+      'Laatste 24 uur ' + f(nu) + eenheid + ', normaal ~' + f(normaal) + eenheid + ' per dag.');
+}
+
+// ---------- voor het dashboard en het weekoverzicht ----------
+
+function creditTempo_() {
+  var h = hist_(), uit = {};
+  var el = h['el'] || [], eli = h['el-info'] || {};
+  var te = perDag_(el, 3, 0);
+  if (te !== null && el.length) {
+    var over = (eli.limiet || 0) - el[el.length - 1][1];
+    uit.el = { perDag: te, opRond: te > 0 ? Date.now() + over / te * 864e5 : null, reset: eli.reset || null };
+  }
+  var tw = h['tw'] || [], twi = h['tw-info'] || {};
+  var tt = perDag_(tw, 3, 0);
+  if (tt !== null) uit.tw = { perDag: tt, dagenOver: tt > 0 ? twi.saldo / tt : null };
+  var mk = h['make-info'];
+  if (mk) {
+    var eindMs = mk.eind ? new Date(mk.eind + 'T23:59:59').getTime() : null;
+    uit.make = { perDag: mk.tempo, gisteren: mk.gisteren, opRond: mk.tempo > 0 ? Date.now() + (mk.totaal - mk.gebruikt) / mk.tempo * 864e5 : null, eind: eindMs };
+  }
+  uit.t = Date.now();
+  return uit;
+}
+
+/** Maandag 9:00: kort overzicht per push. */
+function creditWeek_() {
+  var nu = new Date();
+  if (Utilities.formatDate(nu, TZ, 'u') !== '1' || Utilities.formatDate(nu, TZ, 'H') !== '9') return;
+  var t = creditTempo_(), regels = [];
+  if (t.make) regels.push('Make: ~' + getal_(t.make.perDag) + '/dag, ' + (t.make.eind && t.make.opRond < t.make.eind ? 'OP rond ' + datum_(t.make.opRond) + ' ⚠️' : 'genoeg tot ' + datum_(t.make.eind) + ' ✓'));
+  if (t.el) regels.push('ElevenLabs: ~' + getal_(t.el.perDag) + '/dag, ' + (t.el.reset && t.el.opRond < t.el.reset ? 'OP rond ' + datum_(t.el.opRond) + ' ⚠️' : 'genoeg tot reset ' + datum_(t.el.reset) + ' ✓'));
+  if (t.tw) regels.push('Twilio: ~' + t.tw.perDag.toFixed(2) + '/dag, nog ~' + Math.floor(t.tw.dagenOver || 0) + ' dagen' + (t.tw.dagenOver < TW_DAGEN_WAARSCHUWING ? ' ⚠️' : ' ✓'));
+  if (!regels.length) return;
+  eenmalig_('week', Utilities.formatDate(nu, TZ, 'yyyy-MM-dd'), 'Credits: weekoverzicht', regels.join('\n'));
+}
+
+/** Handmatig testen: logt het tempo zonder iets te sturen. */
+function creditTest() { Logger.log(JSON.stringify(creditTempo_(), null, 1)); }

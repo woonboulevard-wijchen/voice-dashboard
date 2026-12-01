@@ -34,6 +34,7 @@ function doGet(e) {
   var uit;
   if (e && e.parameter && e.parameter.sluitingsdagen) return antwoord_({ dagen: sluitingsdagen_() });
   if (e && e.parameter && e.parameter.vandaag) return antwoord_(vandaagGesloten_());
+  if (e && e.parameter && e.parameter.tempo) return antwoord_(creditTempo_());   // Creditbewaker.gs
   if (e && e.parameter && e.parameter.instellingen) {
     var p = PropertiesService.getScriptProperties();
     uit = { elevenlabs: !!p.getProperty('el-key'), make: !!p.getProperty('mk-hook'), twilio: !!p.getProperty('tw-hook'),
@@ -208,10 +209,12 @@ function verbruikControle() {
     try { controleerMake_(); } catch (e) { Logger.log(e); }
     try { controleerTwilio_(); } catch (e) { Logger.log(e); }
   }
+  try { creditWeek_(); } catch (e) { Logger.log(e); }
 }
 
 function controleerEleven_() {
   var d = el_('/v1/user/subscription');
+  try { creditEleven_(d); } catch (e) { Logger.log(e); }
   var pct = d.character_count / d.character_limit * 100, grens = drempel_('m-el');
   var periode = d.next_character_count_reset_unix || 'x';
   if (pct >= grens) eenmalig_('el', periode, 'ElevenLabs: ' + Math.round(pct) + '% verbruikt',
@@ -261,6 +264,7 @@ function controleerMake_() {
   var totaal = parseFloat(prop_('make-total')), begin = prop_('make-begin');
   if (!prop_('mk-hook') || !totaal || !begin) return;
   var d = hook_('mk-hook');
+  try { creditMake_(d); } catch (e) { Logger.log(e); }
   var dagen = String(d.days || '').split(','), cc = String(d.cc || '').split(','), som = 0;
   dagen.forEach(function (dag, i) { if (dag.slice(0, 10) >= begin) som += parseFloat(cc[i]) || 0; });
   var gebruikt = Math.round(som) / 100;   // zelfde berekening als het dashboard
@@ -275,6 +279,7 @@ function controleerTwilio_() {
   var d = hook_('tw-hook');
   var saldo = parseFloat(d.balance);
   if (isNaN(saldo)) return;
+  try { creditTwilio_(saldo); } catch (e) { Logger.log(e); }
   var pct = Math.max(0, start - saldo) / start * 100, grens = drempel_('m-tw');
   if (pct >= grens) eenmalig_('tw', start, 'Twilio: ' + Math.round(pct) + '% verbruikt',
     'Saldo nog ' + saldo.toFixed(2) + ' van ' + start.toFixed(2) + ' (drempel ' + grens + '%). Tijd om op te waarderen.');
