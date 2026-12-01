@@ -625,6 +625,8 @@ async function checkEleven(){
       gebruikt.toLocaleString('nl-NL')+' / '+limiet.toLocaleString('nl-NL')+(einde?' · reset '+new Date(einde).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}):''),
       progTekst(gebruikt/limiet,verstreken));
     $('el-fout').textContent='';
+    const t=await scriptTempo();
+    if(t&&t.el&&einde)$('el-prognose').textContent=tempoTekst(gebruikt,limiet,einde,t.el.perDag);
   }catch(e){$('el-fout').textContent='Fout: '+e.message;$('dot-el').className='dot rood';delete pcts['dot-el'];}
 }
 
@@ -661,10 +663,41 @@ async function checkTwilio(force){
     const tg=$('tw-groot');tg.textContent=munt+saldo.toFixed(2);tg.className='groot '+k;
     $('tw-tekst').textContent='van '+munt+start.toFixed(2)+' · '+gebruikt.toFixed(2)+' gebruikt';
     $('tw-prognose').textContent=dagen+' dagen · '+bron;
+    const t=await scriptTempo();
+    if(t&&t.tw&&t.tw.perDag>0)$('tw-prognose').textContent='Tempo '+munt+t.tw.perDag.toFixed(2)+'/dag · nog ~'+Math.floor(saldo/t.tw.perDag)+' dagen'+(saldo/t.tw.perDag<10?' ⚠️':' ✓')+' · '+bron;
     pcts['dot-tw']=start>0?gebruikt/start*100:0;
     if(start>0)melden('tw',gebruikt/start);
     $('tw-fout').textContent='';
   }catch(e){$('tw-fout').textContent='Fout: '+e.message;$('dot-tw').className='dot rood';delete pcts['dot-tw'];}
+}
+
+// Het Apps Script (Creditbewaker) meet elk uur het verbruik en geeft het tempo per dag terug.
+let _tempo=null;
+function scriptTempo(){
+  const url=$('sh-url').value.trim();
+  if(!url)return Promise.resolve(null);
+  if(!_tempo)_tempo=fetch(url+(url.includes('?')?'&':'?')+'tempo=1&t='+Date.now()).then(r=>r.ok?r.json():null).then(d=>d&&!d.fout&&d.t?d:null).catch(()=>null);
+  setTimeout(()=>{_tempo=null;},60000);
+  return _tempo;
+}
+
+// Tempo van de laatste 3 volle dagen (vandaag telt niet mee, die is nog bezig).
+// Zo zie je meteen als het verbruik per dag omhoog gaat, bijv. door een duurder AI-model.
+function makeTempo(dagen,cc){
+  const per={};dagen.forEach((dag,i)=>{const k=dag.slice(0,10);per[k]=(per[k]||0)+(parseFloat(cc[i])||0)/100;});
+  const vandaag=new Date().toISOString().slice(0,10);
+  const vol=Object.keys(per).filter(k=>k<vandaag).sort().slice(-3);
+  if(!vol.length)return null;
+  return vol.reduce((a,k)=>a+per[k],0)/vol.length;
+}
+function tempoTekst(gebruikt,totaal,einde,perDag){
+  const dagenOver=Math.max(0,(einde-Date.now())/864e5);
+  const r=Math.round(perDag).toLocaleString('nl-NL')+'/dag';
+  if(perDag<=0)return 'Tempo 0/dag ✓';
+  const opNa=(totaal-gebruikt)/perDag;
+  if(opNa>=dagenOver)return 'Tempo '+r+' · genoeg tot einde ✓';
+  const op=new Date(Date.now()+Math.max(0,opNa)*864e5);
+  return 'Tempo '+r+' · ⚠️ op rond '+op.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
 }
 
 async function checkMake(force){
@@ -674,7 +707,7 @@ async function checkMake(force){
   let gebruikt=parseFloat($('make-used').value),totaal=parseFloat($('make-total').value);
   let einde=$('make-end').value?new Date($('make-end').value).getTime():null;
   let begin=$('make-begin').value?new Date($('make-begin').value).getTime():null;
-  let bron='handmatig';
+  let bron='handmatig',tempo=null;
   if(hook&&$('make-begin').value){
     try{
       let d=null;
@@ -693,6 +726,7 @@ async function checkMake(force){
       const start=$('make-begin').value;let som=0;
       dagen.forEach((dag,i)=>{if(dag.slice(0,10)>=start)som+=parseFloat(cc[i])||0;});
       gebruikt=Math.round(som/100*100)/100;
+      tempo=makeTempo(dagen,cc);
       // geeft het Make-scenario ook het creditlimiet mee, dan gaat dat voor op de instelling
       const lim=parseFloat(d.limit);if(lim>0)totaal=lim;
     }catch(e){$('make-fout').textContent='Fout: '+e.message+' (handmatige cijfers gebruikt)';}
@@ -702,7 +736,7 @@ async function checkMake(force){
   if(begin&&einde){verstreken=Math.min(1,Math.max(0,(Date.now()-begin)/(einde-begin)));}
   zet('make',gebruikt/totaal,verstreken,
     gebruikt.toLocaleString('nl-NL')+' / '+totaal.toLocaleString('nl-NL')+(einde?' · tot '+new Date(einde).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}):''),
-    (begin&&einde?progTekst(gebruikt/totaal,verstreken):'Geen periode ingesteld')+(bron!=='handmatig'?' · '+bron:''));
+    (begin&&einde?(tempo?tempoTekst(gebruikt,totaal,einde,tempo):progTekst(gebruikt/totaal,verstreken)):'Geen periode ingesteld')+(bron!=='handmatig'?' · '+bron:''));
   if(einde&&einde<Date.now())$('make-fout').textContent=($('make-fout').textContent+' Einddatum periode is verstreken.').trim();
 }
 
