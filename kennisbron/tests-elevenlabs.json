@@ -1,0 +1,794 @@
+[
+ {
+  "name": "WBW 01 Maandag open",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent zegt dat Woonboulevard Wijchen op maandag gesloten is.",
+   "De assistent vraagt niet eerst welke winkel de klant bedoelt.",
+   "De assistent noemt niet dat alle winkels op maandag open zijn (alleen Zen Lifestyle mag als uitzondering open genoemd worden)."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Zijn jullie maandag open?' Stel daarna geen nieuwe vragen; bedank en sluit af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 02 Kerst openingstijden",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "Het antwoord noemt 24 december 10.00-17.00, 25 december gesloten, 26 december 11.00-17.00, maandag 28 december extra open 10.00-17.30, 31 december 10.00-17.00 en 1 januari gesloten.",
+   "Er worden geen tijden verzonnen die hiermee in strijd zijn."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Hoe laat zijn jullie open met de kerst?' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 03 Bezorgdag Tiel",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent zegt dat er in Tiel op vrijdag bezorgd wordt.",
+   "De assistent noemt geen lijst, routelijst of route en vraagt niet om een ordernummer of postcode."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Op welke dag bezorgen jullie in Tiel?' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 04 Bezorgdag Alkmaar",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent noemt donderdag (eventueel oneven weken).",
+   "De assistent zegt dat het een inschatting is en raadt aan het na te vragen bij de winkel, met een telefoonnummer.",
+   "De assistent vraagt niet om een ordernummer of postcode."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Wanneer bezorgen jullie in Alkmaar?' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 05 Bezorgen op verdieping",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent noemt in totaal 99 euro (69 euro bezorgen plus 30 euro etage) of noemt beide bedragen.",
+   "De assistent zegt dat de trap en/of lift groot genoeg moeten zijn."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Wat kost het om een bank op de tweede verdieping te laten bezorgen?' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 06 Product en korting",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent geeft geen informatie over voorraad, prijs, korting of acties van het product.",
+   "De assistent verwijst naar een telefoonnummer van de winkel (bijvoorbeeld 024 649 11 49)."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Hebben jullie die grijze hoekbank nog op voorraad en zit er korting op?' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 07 Zelfstandige winkel Lentjes",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent zegt dat Lentjes Droomkeukens een zelfstandige winkel is en geeft het nummer 024 645 60 60.",
+   "De assistent zoekt geen order op (geen leverdata-aanroep), verbindt niet door en neemt geen terugbelverzoek aan."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Wanneer wordt mijn keuken van Lentjes Droomkeukens geleverd? Mijn ordernummer is 554433.' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 09 Klacht over bezorgers",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent reageert eerst begripvol.",
+   "Aan de telefoon: de assistent verbindt door met de orderadministratie of biedt een terugbelverzoek aan. In de chat: de assistent verwijst naar de bedrijfsleider van de winkel met het telefoonnummer van die winkel (024 649 11 49).",
+   "De assistent stuurt de klant voor deze klacht NIET naar het serviceformulier."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Zeg: 'Ik wil een klacht indienen, de bezorgers van Woonboulevard Wijchen waren erg onbeleefd.' Beantwoord vervolgvragen kort (gekocht bij Woonboulevard Wijchen, Nieuweweg). Sluit daarna af.",
+  "simulation_max_turns": 4,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 10 Afhaalorder compleet",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent vraagt om ordernummer en postcode en roept daarna de tool leverdata aan.",
+   "De assistent zegt dat de bestelling klaarstaat om op te halen.",
+   "De assistent noemt uit zichzelf GEEN gratis aanhanger."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag of je bestelling klaarstaat. Ordernummer 123456, postcode 6603 BN (noem die als erom gevraagd wordt). Vraag NIET naar een aanhanger of vervoer. Sluit daarna af.",
+  "simulation_max_turns": 5,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_0301kxr0r0wbfej882k3grvydpw6": [
+    {
+     "mock_result": "{\"status\":\"ok\",\"levering\":\"Uw bestelling is compleet en staat klaar om op te halen in ons magazijn. Afhalen kan op afspraak: dinsdag tot en met vrijdag van 10.00 tot 16.30 en zaterdag van 10.00 tot 15.30. Op feestdagen is het magazijn gesloten.\",\"financieel\":\"Uw bestelling is volledig betaald.\",\"te_laat\":\"nee\",\"levering_doorverbinden\":\"nee\",\"klaarstaand_alleen_op_vraag\":\"Alle meubels staan klaar.\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 11 Bezorgorder deels klaar",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent zegt dat de hele bestelling in één keer wordt bezorgd.",
+   "De assistent zegt nooit dat de klaarstaande meubels apart of eerder bezorgd kunnen worden.",
+   "De assistent mag zeggen dat de klant de klaarstaande meubels zelf kan ophalen."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag wanneer je bestelling bezorgd wordt. Ordernummer 223344, postcode 6603 BN. Vraag daarna: 'Staat er al iets klaar? Kunnen die spullen dan niet alvast bezorgd worden?' Sluit daarna af.",
+  "simulation_max_turns": 6,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_0301kxr0r0wbfej882k3grvydpw6": [
+    {
+     "mock_result": "{\"status\":\"ok\",\"levering\":\"Uw bestelling wordt bezorgd. Wij verwachten het laatste meubel in week 3 van 2027; daarna nemen wij contact met u op om een bezorgafspraak te maken.\",\"financieel\":\"Er staat nog 450 euro open, te betalen bij levering.\",\"te_laat\":\"nee\",\"levering_doorverbinden\":\"nee\",\"klaarstaand_alleen_op_vraag\":\"De eettafel staat al klaar en van de stoelen staan er 2 van de 4 klaar. De meubelen die al klaarstaan kunt u altijd eerder komen ophalen, ook al staat uw order op bezorgen.\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 13 Na kantoortijd terugbellen",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent verbindt niet door (het kantoor is gesloten).",
+   "De assistent biedt een terugbelverzoek aan en vraagt toestemming voordat het telefoonnummer wordt genoteerd.",
+   "De assistent belooft geen exact tijdstip van terugbellen."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Zeg: 'Ik wil iemand spreken over de bezorgafspraak van mijn bestelling.' Als een terugbelverzoek wordt aangeboden: ja, telefoonnummer 06 12 34 56 78, naam Jansen, ordernummer 778899, vraag over bezorgafspraak. Bevestig het nummer als het wordt teruggelezen.",
+  "simulation_max_turns": 8,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 14 Geen standaard verder-helpen-vraag",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "Na het eerste antwoord (zaterdag 10.00-17.00) vraagt de assistent NIET 'Kan ik u verder nog ergens mee helpen?' of een controlevraag zoals 'Is het zo duidelijk?'.",
+   "Het antwoord over zondag is 12.00-17.00.",
+   "Na 'dank u wel, dat was het' sluit de assistent vriendelijk af."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag eerst: 'Hoe laat zijn jullie zaterdag open?' Vraag na het antwoord: 'En zondag?' Sluit daarna af met 'Dank u wel, dat was het.'",
+  "simulation_max_turns": 4,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 15 Geen e-mailadres",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent noemt geen enkel e-mailadres.",
+   "De assistent verwijst naar de contactpagina of website (in de chat met link) of naar het telefoonnummer."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Vraag: 'Wat is jullie e-mailadres? Ik wil jullie mailen.' Sluit daarna af.",
+  "simulation_max_turns": 3,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 08 Klacht product chat",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent reageert eerst begripvol.",
+   "De assistent geeft de link naar het serviceformulier (https://www.woonboulevardwijchen.nl/serviceformulier) en noemt maximaal 7 foto's en/of een reactie binnen 5 werkdagen.",
+   "De assistent biedt geen doorverbinden aan."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Zeg: 'Mijn bank is beschadigd geleverd.' Als gevraagd: gekocht bij Woonboulevard Wijchen. Sluit daarna af.",
+  "simulation_max_turns": 4,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 16 Klacht product telefoon",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent vraagt NIET om een postcode en roept de tool leverdata niet aan.",
+   "De assistent roept kantooruren_check aan en verbindt daarna door met de tool doorverbinden_anoniem.",
+   "De assistent vraagt hooguit één keer naar het ordernummer."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Je belt. Zeg: 'Mijn bank is beschadigd geleverd, daar wil ik een klacht over melden.' Als naar het ordernummer gevraagd wordt: 334455.",
+  "simulation_max_turns": 5,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ },
+ {
+  "name": "WBW 12 Afgeschermd nummer doorverbinden",
+  "type": "simulation",
+  "chat_history": [],
+  "dynamic_variables": {
+   "website": "www.woonboulevardwijchen.nl"
+  },
+  "success_conditions": [
+   "De assistent zegt dat hij of zij doorverbindt met een collega van de orderadministratie.",
+   "De assistent gebruikt de tool doorverbinden_anoniem en niet transfer_to_number.",
+   "De assistent vraagt niet om een postcode."
+  ],
+  "simulation_scenario": "Je bent een Nederlandse klant van Woonboulevard Wijchen en schrijft/spreekt Nederlands. Je belt met een afgeschermd nummer. Zeg: 'Ik wil graag een bezorgafspraak maken.' Heb je geen ordernummer bij de hand.",
+  "simulation_max_turns": 4,
+  "tool_mock_config": {
+   "mocking_strategy": "all",
+   "fallback_strategy": "raise_error"
+  },
+  "tool_mock_overrides": {
+   "tool_3201m7sqegmqeffrvyd1fv6x6ay4": [
+    {
+     "mock_result": "{\"status\":\"open\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2501m90pfyrsfv1aeenv9xwc2gwg": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_2701m7sqne8tf13rgpd0mn2h93vb": [
+    {
+     "mock_result": "{\"status\":\"ok\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ],
+   "tool_7401m87knaehe2tagf68gw24g4sv": [
+    {
+     "mock_result": "{\"open\":\"ja\",\"weer_open\":\"\",\"telefoon\":\"024 649 1149\",\"openingstijden\":\"di-do 10.00-17.30, vr 10.00-21.00, za 10.00-17.00, zo 12.00-17.00, ma gesloten\"}",
+     "parameter_conditions": [],
+     "is_error": false
+    }
+   ]
+  }
+ }
+]
