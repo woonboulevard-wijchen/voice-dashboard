@@ -268,6 +268,13 @@
   </div>
 
   <div class="card breed">
+    <div class="kop"><span class="ico">🔀</span>Doorverbinden<span id="dot-dv" class="dot"></span></div>
+    <div id="dv-groot" class="groot woord">–</div>
+    <div id="dv-tekst" class="small"></div>
+    <div id="dv-fout" class="fout"></div>
+  </div>
+
+  <div class="card breed">
     <div class="kop"><span class="ico">💬</span>Chat-beoordeling deze week<span id="dot-ch" class="dot"></span></div>
     <div class="ch-rij">
       <div id="ch-groot" class="groot">–</div>
@@ -822,6 +829,32 @@ async function checkSheet(){
   }catch(e){dot.className='dot rood';g.textContent='Onbekend';g.className='groot woord rood';$('sh-tekst').textContent='';$('sh-fout').textContent='Fout: '+(e.message||e);}
 }
 
+// Doorverbinden naar de orderadministratie: komt altijd via het script uit de belgegevens van Twilio.
+// Zonder nieuwe pogingen blijft de laatste uitslag staan, dus 'geen pogingen' wordt nooit vanzelf groen.
+async function checkDoorverbinden(){
+  const g=$('dv-groot'),dot=$('dot-dv');
+  try{
+    const d=await tegelData('doorverbinden');
+    const wanneer=t=>{
+      const x=new Date(t),nu=new Date(),gister=new Date(nu);gister.setDate(nu.getDate()-1);
+      const dag=x.toDateString()===nu.toDateString()?'vandaag':x.toDateString()===gister.toDateString()?'gisteren':x.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+      return dag+' '+x.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    };
+    let k='',woord='Onbekend',tekst='Geen pogingen in de laatste 30 dagen';
+    if(d.laatste){
+      const gelukt=d.laatstGelukt?'laatst gelukt '+wanneer(d.laatstGelukt):'niet gelukt in de laatste 30 dagen';
+      if(d.opRijMislukt>0){
+        k=d.opRijMislukt>=2?'rood':'oranje';woord=k==='rood'?'Werkt niet':'Laatste mislukt';
+        tekst=(d.opRijMislukt===1?'1 poging mislukt':d.opRijMislukt+' pogingen achter elkaar mislukt')+' · laatste poging '+wanneer(d.laatste)+' · '+gelukt;
+      }else{
+        k=d.mislukt24?'oranje':'groen';woord=d.mislukt24?'Werkt weer':'Werkt';
+        tekst=d.pogingen24+(d.pogingen24===1?' poging':' pogingen')+' in 24 uur'+(d.mislukt24?', '+d.mislukt24+' mislukt':'')+' · '+gelukt;
+      }
+    }
+    dot.className='dot '+k;g.textContent=woord;g.className='groot woord '+k;$('dv-tekst').textContent=tekst;$('dv-fout').textContent='';
+  }catch(e){dot.className='dot';g.textContent='Niet gemeten';g.className='groot woord';$('dv-tekst').textContent='';$('dv-fout').textContent='Fout: '+(e.message||e);}
+}
+
 // ===== Sluitingsdagen: staan in het Apps Script (ai@), Make vraagt ze op bij kantooruren_check =====
 let sdDagen=[];
 const sdISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -892,7 +925,7 @@ function sdWeg(datum){sdOpslaan(sdDagen.filter(x=>x.datum!==datum));}
 // 3 = iets rood met een verbruik boven 80% (doodziek).
 const pcts={};
 const TEGELS=[['dot-voice','Assistent','voice-status'],['dot-tool','Storingen','tool-groot'],['dot-el','ElevenLabs','el-groot'],
-  ['dot-make','Make','make-groot'],['dot-tw','Twilio','tw-groot'],['dot-sh','Orderlijst','sh-groot'],['dot-sd','Sluitingsdagen',null]];
+  ['dot-make','Make','make-groot'],['dot-tw','Twilio','tw-groot'],['dot-sh','Orderlijst','sh-groot'],['dot-dv','Doorverbinden','dv-groot'],['dot-sd','Sluitingsdagen',null]];
 const STANDEN=[
   ['Kerngezond','Alles is groen. De voice monitor voelt zich prima.'],
   ['Een beetje ziek',''],['Behoorlijk ziek',''],['Doodziek','']];
@@ -924,7 +957,7 @@ function gezondheid(){
     :esc(STANDEN[stand][1]||'Testweergave');
 }
 async function controleer(){
-  await Promise.all([checkGesprekken(),checkEleven(),checkTwilio(),checkMake(),checkSheet(),checkChat(),sdLaden()].map(p=>p.catch(()=>{})));
+  await Promise.all([checkGesprekken(),checkEleven(),checkTwilio(),checkMake(),checkSheet(),checkDoorverbinden(),checkChat(),sdLaden()].map(p=>p.catch(()=>{})));
   gezondheid();
   $('laatste').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 }
