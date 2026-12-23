@@ -34,6 +34,7 @@ function doGet(e) {
   var uit;
   if (e && e.parameter && e.parameter.sluitingsdagen) return antwoord_({ dagen: sluitingsdagen_() });
   if (e && e.parameter && e.parameter.vandaag) return antwoord_(vandaagGesloten_());
+  if (e && e.parameter && e.parameter.tegels) return antwoord_(tegels_());       // Tegels.gs
   if (e && e.parameter && e.parameter.tempo) return antwoord_(creditTempo_());   // Creditbewaker.gs
   if (e && e.parameter && e.parameter.instellingen) {
     var p = PropertiesService.getScriptProperties();

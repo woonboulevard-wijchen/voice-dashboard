@@ -1,0 +1,152 @@
+/**
+ * Tegels - geeft het dashboard de cijfers voor alle tegels (?tegels=1), zodat een computer
+ * of telefoon geen eigen instellingen nodig heeft.
+ * Bestand "Tegels.gs" in het Apps Script-project "Voice Monitor - orderlijst" (ai@-account).
+ * Gebruikt prop_, el_, hook_ en TZ uit Code.gs. In doGet hoort deze regel:
+ *   if (e && e.parameter && e.parameter.tegels) return antwoord_(tegels_());
+ *
+ * Het adres van dit script is openbaar. Geef hier dus nooit sleutels, webhooks, nummers,
+ * gespreksteksten of letterlijke foutmeldingen terug: alleen tellingen en foutsoorten.
+ * Alles wordt bewaard in de cache, zodat vaak openen geen extra credits kost.
+ */
+
+var TEGEL_CHAT_AGENT = 'agent_8201m7wcc2d5ef2s7xk8jvpvkrmn';   // LIVE-chat (sterren)
+var TEGEL_KORT = 5 * 60;          // ElevenLabs: 5 minuten
+var TEGEL_LANG = 6 * 3600;        // Make en Twilio: 6 uur (kost Make-credits per keer)
+var TEGEL_FOUT = 5 * 60;          // na een fout pas na 5 minuten opnieuw proberen
+
+function tegels_() {
+  return {
+    t: Date.now(),
+    gesprekken: tegel_('gesprekken', TEGEL_KORT, tegelGesprekken_),
+    el: tegel_('el', TEGEL_KORT, tegelEleven_),
+    chat: tegel_('chat', TEGEL_KORT, tegelChat_),
+    make: tegel_('make', TEGEL_LANG, tegelMake_),
+    tw: tegel_('tw', TEGEL_LANG, tegelTwilio_)
+  };
+}
+
+/** Uit de cache, of een keer ophalen. Een fout in een tegel laat de andere tegels met rust. */
+function tegel_(naam, seconden, haal) {
+  var cache = CacheService.getScriptCache(), k = 'tegel-' + naam;
+  var c = cache.get(k);
+  if (c) return JSON.parse(c);
+  var slot = LockService.getScriptLock(), vast = slot.tryLock(25000);
+  try {
+    c = cache.get(k);   // een ander apparaat kan het net hebben opgehaald
+    if (c) return JSON.parse(c);
+    if (!vast) return { fout: 'Even druk, probeer het zo opnieuw' };
+    var d;
+    try { d = haal(); d.t = Date.now(); }
+    catch (e) {
+      Logger.log(naam + ': ' + e);
+      var m = String(e.message || e).match(/HTTP \d{3}/);
+      d = { fout: e.tegel || (m ? m[0] : 'Ophalen mislukt') };
+    }
+    cache.put(k, JSON.stringify(d), d.fout ? TEGEL_FOUT : seconden);
+    return d;
+  } finally { if (vast) slot.releaseLock(); }
+}
+
+function tegelFout_(tekst) { var e = new Error(tekst); e.tegel = tekst; return e; }
+
+/** Soort fout, nooit de letterlijke tekst (daar kunnen klantgegevens in staan). */
+function tegelSoort_(f) {
+  if (/abandoned due to user input|interrupt/i.test(f)) return 'onderbroken';
+  if (/timeout|timed out/i.test(f)) return 'timeout';
+  var m = f.match(/(?:code:?|HTTP)\s*(\d{3})/i);
+  return m ? 'http ' + m[1] : 'onbekend';
+}
+
+function tegelGesprekken_() {
+  var agent = prop_('el-agent');
+  if (!prop_('el-key') || !agent) throw tegelFout_('ElevenLabs is niet ingesteld in het script');
+  var sinds = Math.floor(Date.now() / 1000) - 86400;
+  var lijst = el_('/v1/convai/conversations?agent_id=' + encodeURIComponent(agent) + '&call_start_after_unix=' + sinds + '&page_size=100').conversations || [];
+  var cache = CacheService.getScriptCache(), ids = lijst.slice(0, 60).map(function (x) { return x.conversation_id; });
+  var bekend = ids.length ? cache.getAll(ids.map(function (id) { return 'gs-' + id; })) : {};
+  var per = {}, halen = [];
+  ids.forEach(function (id) { if (bekend['gs-' + id]) per[id] = JSON.parse(bekend['gs-' + id]); else halen.push(id); });
+  for (var i = 0; i < halen.length; i += 10) {
+    var groep = halen.slice(i, i + 10), nieuw = {};
+    UrlFetchApp.fetchAll(groep.map(function (id) {
+      return { url: 'https://api.elevenlabs.io/v1/convai/conversations/' + id, headers: { 'xi-api-key': prop_('el-key') }, muteHttpExceptions: true };
+    })).forEach(function (r, n) {
+      if (r.getResponseCode() !== 200) return;
+      var d = JSON.parse(r.getContentText()), fouten = [];
+      (d.transcript || []).forEach(function (t) {
+        (t.tool_results || []).forEach(function (x) {
+          if (!x || !x.is_error) return;
+          var f = typeof x.result_value === 'string' ? x.result_value : JSON.stringify(x.result_value || '');
+          fouten.push([String(x.tool_name || 'onbekend').slice(0, 60), tegelSoort_(f)]);
+        });
+      });
+      per[groep[n]] = { tijd: ((d.metadata || {}).start_time_unix_secs || 0) * 1000, fouten: fouten };
+      if (d.status === 'done') nieuw['gs-' + groep[n]] = JSON.stringify(per[groep[n]]);   // verandert niet meer
+    });
+    if (Object.keys(nieuw).length) cache.putAll(nieuw, 21600);
+  }
+  // nieuwste gesprek eerst, zonder gespreks-id
+  return { totaal: lijst.length, lijst: ids.filter(function (id) { return per[id]; }).map(function (id) { return per[id]; }) };
+}
+
+function tegelEleven_() {
+  if (!prop_('el-key')) throw tegelFout_('ElevenLabs is niet ingesteld in het script');
+  var d = el_('/v1/user/subscription');
+  return { character_count: d.character_count, character_limit: d.character_limit, next_character_count_reset_unix: d.next_character_count_reset_unix || null };
+}
+
+function tegelChat_() {
+  if (!prop_('el-key')) throw tegelFout_('ElevenLabs is niet ingesteld in het script');
+  var nu = new Date(), dag = Number(Utilities.formatDate(nu, TZ, 'u'));
+  var ma = new Date(nu.getTime() - (dag - 1) * 864e5);
+  var maandag = new Date(Utilities.formatDate(ma, TZ, 'yyyy-MM-dd') + 'T00:00:00' + Utilities.formatDate(ma, TZ, 'XXX'));
+  var totaal = 0, cijfers = [], cursor = '';
+  for (var i = 0; i < 10; i++) {
+    var d = el_('/v1/convai/conversations?agent_id=' + TEGEL_CHAT_AGENT + '&call_start_after_unix=' + Math.floor(maandag.getTime() / 1000) +
+      '&page_size=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    (d.conversations || []).forEach(function (x) { totaal++; var r = Number(x.rating); if (r >= 1 && r <= 5) cijfers.push(r); });
+    if (!d.has_more || !d.next_cursor) break;
+    cursor = d.next_cursor;
+  }
+  return { totaal: totaal, cijfers: cijfers };
+}
+
+/** De Make-periode loopt elke maand door: schuif begin en einde op als het einde voorbij is. */
+function tegelPeriode_(begin, eind, vandaag) {
+  function plus(s, n) {
+    var p = s.split('-').map(Number), m = p[1] - 1 + n, j = p[0] + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+    var laatste = new Date(Date.UTC(j, mm + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(j, mm, Math.min(p[2], laatste))).toISOString().slice(0, 10);
+  }
+  if (!/^\d{4}-\d\d-\d\d$/.test(begin) || !/^\d{4}-\d\d-\d\d$/.test(eind) || eind <= begin) return { begin: begin, eind: eind };
+  var n = 0;
+  while (plus(eind, n) < vandaag && n < 120) n++;
+  return { begin: plus(begin, n), eind: plus(eind, n) };
+}
+
+function tegelMake_() {
+  var totaal = parseFloat(prop_('make-total'));
+  if (!prop_('mk-hook') || !totaal || !prop_('make-begin')) throw tegelFout_('Make is niet ingesteld in het script');
+  var vandaag = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  var p = tegelPeriode_(prop_('make-begin'), prop_('make-end'), vandaag);
+  var d = hook_('mk-hook');
+  if (typeof d.cc !== 'string' || typeof d.days !== 'string' || !d.cc) throw tegelFout_('Make gaf geen verbruik terug');
+  if (parseFloat(d.limit) > 0) totaal = parseFloat(d.limit);
+  var cc = d.cc.split(','), som = 0, per = {};
+  d.days.split(',').forEach(function (x, i) {
+    var dag = x.slice(0, 10), v = (parseFloat(cc[i]) || 0) / 100;
+    per[dag] = (per[dag] || 0) + v;
+    if (dag >= p.begin) som += v;
+  });
+  var vol = Object.keys(per).filter(function (k) { return k < vandaag; }).sort().slice(-3);
+  return { gebruikt: Math.round(som * 100) / 100, totaal: totaal, begin: p.begin, eind: p.eind,
+           tempo: vol.length ? vol.reduce(function (a, k) { return a + per[k]; }, 0) / vol.length : null };
+}
+
+function tegelTwilio_() {
+  if (!prop_('tw-hook')) throw tegelFout_('Twilio is niet ingesteld in het script');
+  var d = hook_('tw-hook'), saldo = parseFloat(d.balance);
+  if (isNaN(saldo)) throw tegelFout_('Make gaf geen Twilio-saldo terug');
+  return { balance: saldo, currency: d.currency || '', start: parseFloat(prop_('tw-start')) || null };
+}
