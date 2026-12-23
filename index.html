@@ -736,13 +736,23 @@ function tempoTekst(gebruikt,totaal,einde,perDag){
   return 'Tempo '+r+' · ⚠️ op rond '+op.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
 }
 
+// De Make-periode loopt elke maand door: schuif begin en einde op als het einde voorbij is (zelfde als in Tegels.gs).
+function makePeriode(begin,eind){
+  if(!begin||!eind||eind<=begin)return {begin,eind};
+  const plus=(d,n)=>{const [j,m,dag]=d.split('-').map(Number),laatste=new Date(Date.UTC(j,m+n,0)).getUTCDate();
+    return new Date(Date.UTC(j,m-1+n,Math.min(dag,laatste))).toISOString().slice(0,10);};
+  const vandaag=sdISO(new Date());let n=0;
+  while(plus(eind,n)<vandaag&&n<120)n++;
+  return {begin:plus(begin,n),eind:plus(eind,n)};
+}
 async function checkMake(force){
   // Via een Make-scenario (kost een paar Make-credits per aanroep), daarom 6 uur bewaard.
   $('make-fout').textContent='';
   const hook=$('mk-hook').value.trim();
   let gebruikt=parseFloat($('make-used').value),totaal=parseFloat($('make-total').value);
-  let einde=$('make-end').value?new Date($('make-end').value).getTime():null;
-  let begin=$('make-begin').value?new Date($('make-begin').value).getTime():null;
+  const periode=makePeriode($('make-begin').value,$('make-end').value);
+  let einde=periode.eind?new Date(periode.eind+'T23:59:59').getTime():null;
+  let begin=periode.begin?new Date(periode.begin).getTime():null;
   let bron='handmatig',tempo=null;
   if(!hook&&(isNaN(gebruikt)||!totaal)){
     try{
@@ -766,7 +776,7 @@ async function checkMake(force){
         try{localStorage.setItem('vd_mk-cache',JSON.stringify({t:Date.now(),d}));}catch(e){}
       }
       const dagen=d.days.split(','),cc=d.cc.split(',');
-      const start=$('make-begin').value;let som=0;
+      const start=periode.begin;let som=0;
       dagen.forEach((dag,i)=>{if(dag.slice(0,10)>=start)som+=parseFloat(cc[i])||0;});
       gebruikt=Math.round(som/100*100)/100;
       tempo=makeTempo(dagen,cc);
