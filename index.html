@@ -352,7 +352,7 @@
       <button class="primair" onclick="opslaan();$('instellingen').close()">Opslaan</button>
       <a class="tweede" href="overzetten.html">📱 Naar telefoon</a>
     </div>
-    <div class="noot">Alleen opgeslagen op dit apparaat.</div>
+    <div class="noot">Je hoeft hier niets in te vullen: zonder instellingen komen de cijfers vanzelf van het script. Wat je invult, wordt alleen op dit apparaat opgeslagen.</div>
   </div>
 </dialog>
 
@@ -451,11 +451,7 @@ async function elGet(pad){
 // Kost geen Make-credits: dit zijn alleen leesverzoeken bij ElevenLabs.
 async function checkGesprekken(){
   const key=$('el-key').value.trim(),agent=$('el-agent').value.trim();
-  if(!key||!agent){
-    $('voice-status').textContent='Instellen';$('voice-detail').textContent='Vul ElevenLabs in bij Instellingen';
-    $('dot-voice').className='dot';$('dot-tool').className='dot';
-    return;
-  }
+  if(!key||!agent)return gesprekkenViaScript();
   const sinds=Math.floor(Date.now()/1000)-86400;
   try{
     // 1. alle gesprekken van de laatste 24 uur
@@ -494,10 +490,39 @@ async function checkGesprekken(){
         rijen.push(Object.assign({tijd},gr));
       });
     }
+    toonGesprekken(lijst.length,rijen,storingIds.size,lijst.slice(0,3).map(x=>storingIds.has(x.conversation_id)));
+  }catch(e){gesprekkenFout(String(e.message||e)+' (kan ook een CORS-blokkade zijn)','ElevenLabs onbereikbaar of sleutel onjuist');}
+}
+// Zonder sleutel op dit apparaat: het script geeft per gesprek alleen de tijd en de soort fout.
+const FOUTSOORT={onderbroken:'interrupt',timeout:'timeout',onbekend:'Opzoeken is mislukt, reden onbekend.'};
+async function gesprekkenViaScript(){
+  try{
+    const d=await tegelData('gesprekken'),rijen=[];
+    d.lijst.forEach(x=>{
+      const groepen={};
+      x.fouten.forEach(([tool,soort])=>{
+        const u=uitleg(tool,FOUTSOORT[soort]||soort),sleutel=u.soort+'|'+u.wat+'|'+u.tekst;
+        if(!groepen[sleutel])groepen[sleutel]=Object.assign({aantal:0,tijd:x.tijd?new Date(x.tijd):null},u);
+        groepen[sleutel].aantal++;
+      });
+      rijen.push(...Object.values(groepen));
+      x.storing=Object.values(groepen).some(g=>g.soort==='storing');
+    });
+    toonGesprekken(d.totaal,rijen,d.lijst.filter(x=>x.storing).length,d.lijst.slice(0,3).map(x=>x.storing));
+  }catch(e){gesprekkenFout(String(e.message||e),'Cijfers niet opgehaald');}
+}
+function gesprekkenFout(fout,detail){
+  $('dot-voice').className='dot rood';
+  $('voice-status').textContent='Geen verbinding';$('voice-status').className='groot woord rood';$('voice-detail').textContent=detail;
+  $('voice-fout').textContent=fout;
+  $('dot-tool').className='dot rood';delete pcts['dot-tool'];
+  $('tool-groot').textContent='–';$('tool-groot').className='groot';$('tool-tekst').textContent='';
+  $('tool-fout').textContent='Kon gesprekken niet ophalen';
+}
+// totaal = gesprekken in 24 uur, mis = gesprekken met een storing, laatste = storing ja/nee van de 3 nieuwste
+function toonGesprekken(totaal,rijen,mis,laatste){
     rijen.sort((a,b)=>(b.tijd||0)-(a.tijd||0));
-
     // tellers en kleur: alleen echte storingen tellen mee
-    const totaal=lijst.length,mis=storingIds.size;
     const onderbroken=rijen.filter(r=>r.soort==='onderbroken').length;
     const pct=totaal?mis/totaal*100:0;
     const k=mis===0?'groen':(mis===1&&pct<=10?'oranje':'rood');
@@ -520,9 +545,7 @@ async function checkGesprekken(){
     ).join(''):'<tr><td colspan="2" class="leeg">✓ Alles goed gegaan</td></tr>';
 
     // Voice assistent: rood als de laatste 3 gesprekken allemaal een toolfout hadden
-    const laatste=lijst.slice(0,3).map(x=>x.conversation_id);
-    const kapotIds=storingIds;
-    const allemaalKapot=laatste.length>=3&&laatste.every(id=>kapotIds.has(id));
+    const allemaalKapot=laatste.length>=3&&laatste.every(Boolean);
     const dot=$('dot-voice');
     if(allemaalKapot){
       dot.className='dot rood';
@@ -537,30 +560,29 @@ async function checkGesprekken(){
     $('voice-status').className='groot woord '+(dot.className.split(' ')[1]||'');
     $('voice-detail').textContent=($('voice-detail').dataset.x?$('voice-detail').dataset.x+' · ':'')+totaal+' gesprekken (24u)';delete $('voice-detail').dataset.x;
     $('voice-fout').textContent='';
-  }catch(e){
-    $('dot-voice').className='dot rood';
-    $('voice-status').textContent='Geen verbinding';$('voice-status').className='groot woord rood';$('voice-detail').textContent='ElevenLabs onbereikbaar of sleutel onjuist';
-    $('voice-fout').textContent=String(e.message||e)+' (kan ook een CORS-blokkade zijn)';
-    $('dot-tool').className='dot rood';
-    $('tool-fout').textContent='Kon gesprekken niet ophalen';
-  }
 }
 
 // Sterren die klanten aan het eind van de tekstchat geven, sinds maandag 00:00.
-// Alleen leesverzoeken bij ElevenLabs met de sleutel die al op dit apparaat staat.
+// Met een sleutel op dit apparaat rechtstreeks bij ElevenLabs, anders via het script.
 async function checkChat(){
   const key=$('el-key').value.trim(),agent=$('el-chat').value.trim();
-  if(!key||!agent){$('ch-tekst').textContent='Vul ElevenLabs in bij Instellingen';$('dot-ch').className='dot';return;}
   const nu=new Date(),maandag=new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()-((nu.getDay()+6)%7));
   const sinds=Math.floor(maandag.getTime()/1000);
   try{
+    if(!key||!agent){const d=await tegelData('chat');return toonChat(d.cijfers,d.totaal);}
     let lijst=[],cursor='';
     for(let i=0;i<10;i++){
       const d=await elGet('/v1/convai/conversations?agent_id='+encodeURIComponent(agent)+'&call_start_after_unix='+sinds+'&page_size=100'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
       lijst=lijst.concat(d.conversations||[]);
       if(!d.has_more||!d.next_cursor)break;cursor=d.next_cursor;
     }
-    const cijfers=lijst.map(x=>Number(x.rating)).filter(r=>r>=1&&r<=5);
+    toonChat(lijst.map(x=>Number(x.rating)).filter(r=>r>=1&&r<=5),lijst.length);
+  }catch(e){
+    $('dot-ch').className='dot';$('ch-groot').textContent='–';$('ch-groot').className='groot';
+    $('ch-tekst').textContent='';$('ch-fout').textContent='Kon chats niet ophalen: '+String(e.message||e);
+  }
+}
+function toonChat(cijfers,totaal){
     const n=cijfers.length,gem=n?cijfers.reduce((a,b)=>a+b,0)/n:0;
     const k=!n?'':gem>=4?'groen':gem>=3?'oranje':'rood';
     $('dot-ch').className='dot '+k;
@@ -570,13 +592,9 @@ async function checkChat(){
     const tel=[5,4,3,2,1].map(s=>[s,cijfers.filter(r=>Math.round(r)===s).length]).filter(x=>x[1]);
     $('ch-verdeling').innerHTML=tel.map(([s,a])=>'<span>'+s+'★ '+a+'×</span>').join('');
     $('ch-tekst').textContent=n
-      ?n+(n===1?' beoordeling':' beoordelingen')+' van '+lijst.length+' chats sinds maandag'
-      :(lijst.length?'Nog geen sterren gegeven ('+lijst.length+' chats sinds maandag)':'Nog geen chats sinds maandag');
+      ?n+(n===1?' beoordeling':' beoordelingen')+' van '+totaal+' chats sinds maandag'
+      :(totaal?'Nog geen sterren gegeven ('+totaal+' chats sinds maandag)':'Nog geen chats sinds maandag');
     $('ch-fout').textContent='';
-  }catch(e){
-    $('dot-ch').className='dot';$('ch-groot').textContent='–';$('ch-groot').className='groot';
-    $('ch-tekst').textContent='';$('ch-fout').textContent='Kon chats niet ophalen: '+String(e.message||e);
-  }
 }
 
 // Vertaalt een technische foutmelding naar gewone taal en bepaalt of het een storing is.
@@ -614,9 +632,8 @@ function heeftToolFout(d){return toolFouten(d).length>0;}
 
 async function checkEleven(){
   const key=$('el-key').value.trim();
-  if(!key){$('el-fout').textContent='Geen API-sleutel';return;}
   try{
-    const d=await elGet('/v1/user/subscription');
+    const d=key?await elGet('/v1/user/subscription'):await tegelData('el');
     const gebruikt=d.character_count,limiet=d.character_limit;
     const einde=d.next_character_count_reset_unix?d.next_character_count_reset_unix*1000:null;
     let verstreken=0.5;
@@ -634,10 +651,10 @@ async function checkEleven(){
 // Daarom wordt het antwoord 6 uur bewaard; 'Ververs Twilio' haalt het direct opnieuw op.
 async function checkTwilio(force){
   const hook=$('tw-hook').value.trim();
-  if(!hook){$('tw-fout').textContent='Webhook ontbreekt (Instellingen)';return;}
   try{
     let d=null,bron='uit cache';
-    try{
+    if(!hook){d=await tegelData('tw');bron=omTijd(d.t);}
+    else try{
       const c=JSON.parse(localStorage.getItem('vd_tw-cache')||'null');
       if(c&&!force&&Date.now()-c.t<6*3600*1000){d=c.d;bron='om '+new Date(c.t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});}
     }catch(e){}
@@ -652,7 +669,7 @@ async function checkTwilio(force){
     }
     const saldo=parseFloat(d.balance);
     if(isNaN(saldo))throw new Error('Geen saldo in het antwoord van Make');
-    const start=parseFloat($('tw-start').value)||saldo;
+    const start=parseFloat($('tw-start').value)||d.start||saldo;
     const dagen=parseFloat($('tw-dagen').value)||30;
     const gebruikt=Math.max(0,start-saldo);
     // Twilio kent geen periode: we gebruiken vaste saldodrempels voor de kleur
@@ -681,6 +698,25 @@ function scriptTempo(){
   return _tempo;
 }
 
+// Zonder instellingen op dit apparaat komen de cijfers van het Apps Script (Tegels.gs), dat de sleutels
+// zelf bewaart. Zo werkt het dashboard op elke computer of telefoon zonder iets over te zetten.
+let _tegels=null;
+function tegelData(naam){
+  const url=$('sh-url').value.trim();
+  if(!url)return Promise.reject(new Error('Vul het Apps Script-adres in bij Instellingen'));
+  if(!_tegels){
+    _tegels=fetch(url+(url.includes('?')?'&':'?')+'tegels=1&t='+Date.now()).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+    setTimeout(()=>{_tegels=null;},60000);
+  }
+  return _tegels.then(d=>{
+    const x=d[naam];
+    if(!x)throw new Error('Het script geeft deze cijfers nog niet door');
+    if(x.fout)throw new Error(x.fout);
+    return x;
+  });
+}
+const omTijd=t=>'om '+new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+
 // Tempo van de laatste 3 volle dagen (vandaag telt niet mee, die is nog bezig).
 // Zo zie je meteen als het verbruik per dag omhoog gaat, bijv. door een duurder AI-model.
 function makeTempo(dagen,cc){
@@ -708,6 +744,13 @@ async function checkMake(force){
   let einde=$('make-end').value?new Date($('make-end').value).getTime():null;
   let begin=$('make-begin').value?new Date($('make-begin').value).getTime():null;
   let bron='handmatig',tempo=null;
+  if(!hook&&(isNaN(gebruikt)||!totaal)){
+    try{
+      const d=await tegelData('make');
+      gebruikt=d.gebruikt;totaal=d.totaal;tempo=d.tempo;bron=omTijd(d.t);
+      begin=d.begin?new Date(d.begin).getTime():null;einde=d.eind?new Date(d.eind+'T23:59:59').getTime():null;
+    }catch(e){$('make-fout').textContent='Fout: '+(e.message||e);$('dot-make').className='dot rood';delete pcts['dot-make'];return;}
+  }
   if(hook&&$('make-begin').value){
     try{
       let d=null;
@@ -821,7 +864,7 @@ async function sdOpslaan(nieuw){
     const r=await fetch(url+(url.includes('?')?'&':'?')+'sluitingsdagen=1&t='+Date.now());
     const d=JSON.parse(await r.text());
     if(JSON.stringify(d.dagen)!==JSON.stringify([...nieuw].sort((a,b)=>a.datum<b.datum?-1:1)))
-      throw new Error('niet opgeslagen. Klopt de ElevenLabs-sleutel bij Instellingen?');
+      throw new Error($('el-key').value.trim()?'niet opgeslagen. Klopt de ElevenLabs-sleutel bij Instellingen?':'aanpassen kan alleen op een apparaat waar de ElevenLabs-sleutel bij Instellingen is ingevuld.');
     sdDagen=d.dagen;sdTonen();
   }catch(e){sdDagen=oud;sdTonen();$('sd-fout').textContent='Opslaan mislukt: '+(e.message||e);}
 }
@@ -845,11 +888,12 @@ const STANDEN=[
   ['Een beetje ziek',''],['Behoorlijk ziek',''],['Doodziek','']];
 function gezondheid(){
   const test=new URLSearchParams(location.search).get('gezicht');
-  let stand=0;const oorzaken=[];
+  let stand=0;const oorzaken=[],onbekend=[];
   for(const [id,naam,waarde] of TEGELS){
     const c=$(id).className;
     let k=c.includes('rood')?'rood':c.includes('oranje')?'oranje':null;
     if(id==='dot-sd'&&k==='oranje')k=null; // vandaag gesloten is geen ziekte
+    if(c.trim()==='dot'&&!(id==='dot-voice'&&$('voice-status').textContent==='Stil'))onbekend.push(naam);
     if(!k)continue;
     const s=k==='oranje'?1:(pcts[id]>80?3:2);
     stand=Math.max(stand,s);
@@ -857,6 +901,11 @@ function gezondheid(){
     oorzaken.push({s,tekst:naam+(w&&w!=='–'?' '+w:'')});
   }
   if(test!==null&&/^[0-3]$/.test(test))stand=+test;
+  if(test===null&&!oorzaken.length&&onbekend.length){
+    $('held').dataset.stand='wacht';$('held-titel').textContent='Niet alles gemeten';
+    $('held-sub').textContent='Geen cijfers van: '+onbekend.join(', ')+'.';
+    return;
+  }
   oorzaken.sort((a,b)=>b.s-a.s);
   $('held').dataset.stand=stand;
   $('held-titel').textContent=STANDEN[stand][0];
