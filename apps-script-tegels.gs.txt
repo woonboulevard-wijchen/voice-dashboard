@@ -11,7 +11,6 @@
  */
 
 var TEGEL_CHAT_AGENT = 'agent_8201m7wcc2d5ef2s7xk8jvpvkrmn';   // LIVE-chat (sterren)
-var TEGEL_DOORVERBIND_URL = 'https://wbw-doorverbinden-9393.twil.io/status';   // twilio-function-status.js.txt
 var TEGEL_KORT = 5 * 60;          // ElevenLabs: 5 minuten
 var TEGEL_LANG = 6 * 3600;        // Make en Twilio: 6 uur (kost Make-credits per keer)
 var TEGEL_FOUT = 5 * 60;          // na een fout pas na 5 minuten opnieuw proberen
@@ -22,7 +21,6 @@ function tegels_() {
     gesprekken: tegel_('gesprekken', TEGEL_KORT, tegelGesprekken_),
     el: tegel_('el', TEGEL_KORT, tegelEleven_),
     chat: tegel_('chat', TEGEL_KORT, tegelChat_),
-    doorverbinden: tegel_('doorverbinden', TEGEL_KORT, tegelDoorverbinden_),
     make: tegel_('make', TEGEL_LANG, tegelMake_),
     tw: tegel_('tw', TEGEL_LANG, tegelTwilio_)
   };
@@ -112,16 +110,6 @@ function tegelChat_() {
     cursor = d.next_cursor;
   }
   return { totaal: totaal, cijfers: cijfers };
-}
-
-/** Lukt doorverbinden echt? Komt uit de belgegevens van Twilio, want ElevenLabs meldt een blokkade als gelukt. */
-function tegelDoorverbinden_() {
-  var r = UrlFetchApp.fetch(TEGEL_DOORVERBIND_URL, { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('Twilio HTTP ' + r.getResponseCode());
-  var d = JSON.parse(r.getContentText()), uit = {};
-  if (typeof d.pogingen24 !== 'number') throw tegelFout_('Twilio gaf geen belgegevens terug');
-  ['pogingen24', 'mislukt24', 'opRijMislukt', 'laatste', 'laatstGelukt'].forEach(function (k) { uit[k] = typeof d[k] === 'number' ? d[k] : null; });
-  return uit;
 }
 
 /** De Make-periode loopt elke maand door: schuif begin en einde op als het einde voorbij is. */
