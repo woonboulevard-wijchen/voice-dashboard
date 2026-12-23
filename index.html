@@ -268,6 +268,13 @@
   </div>
 
   <div class="card breed">
+    <div class="kop"><span class="ico">🔀</span>Doorverbinden<span id="dot-dv" class="dot"></span></div>
+    <div id="dv-groot" class="groot woord">–</div>
+    <div id="dv-tekst" class="small"></div>
+    <div id="dv-fout" class="fout"></div>
+  </div>
+
+  <div class="card breed">
     <div class="kop"><span class="ico">💬</span>Chat-beoordeling deze week<span id="dot-ch" class="dot"></span></div>
     <div class="ch-rij">
       <div id="ch-groot" class="groot">–</div>
@@ -822,6 +829,29 @@ async function checkSheet(){
   }catch(e){dot.className='dot rood';g.textContent='Onbekend';g.className='groot woord rood';$('sh-tekst').textContent='';$('sh-fout').textContent='Fout: '+(e.message||e);}
 }
 
+// Doorverbinden naar de orderadministratie, uit de belgegevens van Twilio (ElevenLabs meldt een blokkade als gelukt).
+// Twilio Function in de service wbw-monitor: openbaar, geeft alleen aantallen, geen telefoonnummers.
+const DOORVERBIND_URL='https://wbw-monitor-2557.twil.io/path_1status';
+async function checkDoorverbinden(){
+  const g=$('dv-groot'),dot=$('dot-dv');
+  try{
+    const r=await fetch(DOORVERBIND_URL);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(!d.dag||!d.week||typeof d.week.totaal!=='number')throw new Error('Twilio gaf geen belgegevens terug');
+    const vandaag=d.dag.totaal>0,p=vandaag?d.dag:d.week;
+    let k='',woord='Geen pogingen',tekst='Laatste 7 dagen niet doorverbonden, dus niet te zien of het werkt';
+    if(p.totaal>0){
+      k=!p.gelukt?'rood':p.mislukt?'oranje':'groen';
+      woord=!p.gelukt?'Werkt niet':p.mislukt?'Soms mislukt':'Werkt';
+      tekst=p.gelukt+' van '+p.totaal+' gelukt in '+(vandaag?'24 uur':'7 dagen');
+      if(vandaag&&d.week.totaal>d.dag.totaal)tekst+=' · '+d.week.gelukt+' van '+d.week.totaal+' in 7 dagen';
+      if(p.mislukt&&d.laatsteFout&&d.laatsteFout.tijd)tekst+=' · laatste fout '+new Date(d.laatsteFout.tijd).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(d.laatsteFout.reden?' ('+d.laatsteFout.reden+')':'');
+    }
+    dot.className='dot '+k;g.textContent=woord;g.className='groot woord '+k;$('dv-tekst').textContent=tekst;$('dv-fout').textContent='';
+  }catch(e){dot.className='dot';g.textContent='Niet gemeten';g.className='groot woord';$('dv-tekst').textContent='';$('dv-fout').textContent='Fout: '+(e.message||e);}
+}
+
 // ===== Sluitingsdagen: staan in het Apps Script (ai@), Make vraagt ze op bij kantooruren_check =====
 let sdDagen=[];
 const sdISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -892,7 +922,7 @@ function sdWeg(datum){sdOpslaan(sdDagen.filter(x=>x.datum!==datum));}
 // 3 = iets rood met een verbruik boven 80% (doodziek).
 const pcts={};
 const TEGELS=[['dot-voice','Assistent','voice-status'],['dot-tool','Storingen','tool-groot'],['dot-el','ElevenLabs','el-groot'],
-  ['dot-make','Make','make-groot'],['dot-tw','Twilio','tw-groot'],['dot-sh','Orderlijst','sh-groot'],['dot-sd','Sluitingsdagen',null]];
+  ['dot-make','Make','make-groot'],['dot-tw','Twilio','tw-groot'],['dot-sh','Orderlijst','sh-groot'],['dot-dv','Doorverbinden','dv-groot'],['dot-sd','Sluitingsdagen',null]];
 const STANDEN=[
   ['Kerngezond','Alles is groen. De voice monitor voelt zich prima.'],
   ['Een beetje ziek',''],['Behoorlijk ziek',''],['Doodziek','']];
@@ -924,7 +954,7 @@ function gezondheid(){
     :esc(STANDEN[stand][1]||'Testweergave');
 }
 async function controleer(){
-  await Promise.all([checkGesprekken(),checkEleven(),checkTwilio(),checkMake(),checkSheet(),checkChat(),sdLaden()].map(p=>p.catch(()=>{})));
+  await Promise.all([checkGesprekken(),checkEleven(),checkTwilio(),checkMake(),checkSheet(),checkDoorverbinden(),checkChat(),sdLaden()].map(p=>p.catch(()=>{})));
   gezondheid();
   $('laatste').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 }
